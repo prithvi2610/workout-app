@@ -1,0 +1,142 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Exercise {
+  id                     String   @id @default(cuid())
+  name                   String
+  primary_muscle_group   String?
+  secondary_muscle_groups String? // JSON string array
+  equipment              String?
+  notes                  String?
+  youtube_url            String?
+  youtube_video_id       String?
+  default_sets           Int?
+  default_reps_min       Int?
+  default_reps_max       Int?
+  default_rest_seconds   Int?
+  is_archived            Boolean  @default(false)
+  created_at             DateTime @default(now())
+  updated_at             DateTime @updatedAt
+
+  // Relations
+  workout_day_exercises     WorkoutDayExercise[]
+  workout_session_exercises WorkoutSessionExercise[]
+
+  @@index([name])
+}
+
+model WorkoutTemplate {
+  id            String   @id @default(cuid())
+  name          String
+  days_per_week Int?
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  // Relations
+  workout_days WorkoutDayTemplate[]
+  sessions     WorkoutSession[]
+}
+
+model WorkoutDayTemplate {
+  id                  String   @id @default(cuid())
+  workout_template_id String
+  name                String
+  order_index         Int
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  // Relations
+  workout_template WorkoutTemplate      @relation(fields: [workout_template_id], references: [id], onDelete: Cascade)
+  exercises        WorkoutDayExercise[]
+  sessions         WorkoutSession[]
+
+  @@index([workout_template_id])
+}
+
+model WorkoutDayExercise {
+  id                      String   @id @default(cuid())
+  workout_day_template_id String
+  exercise_id             String
+  order_index             Int
+  prescribed_sets         Int?
+  prescribed_reps_min     Int?
+  prescribed_reps_max     Int?
+  prescribed_rest_seconds Int?
+  notes                   String?
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+
+  // Relations
+  workout_day_template WorkoutDayTemplate @relation(fields: [workout_day_template_id], references: [id], onDelete: Cascade)
+  exercise             Exercise           @relation(fields: [exercise_id], references: [id])
+
+  @@index([workout_day_template_id])
+  @@index([exercise_id])
+}
+
+model WorkoutSession {
+  id                      String    @id @default(cuid())
+  workout_template_id     String?
+  workout_day_template_id String?
+  started_at              DateTime  @default(now())
+  ended_at                DateTime?
+  notes                   String?
+  created_at              DateTime  @default(now())
+  updated_at              DateTime  @updatedAt
+
+  // Relations
+  workout_template     WorkoutTemplate?    @relation(fields: [workout_template_id], references: [id])
+  workout_day_template WorkoutDayTemplate? @relation(fields: [workout_day_template_id], references: [id])
+  exercises            WorkoutSessionExercise[]
+
+  @@index([started_at])
+  @@index([workout_template_id])
+}
+
+model WorkoutSessionExercise {
+  id                      String   @id @default(cuid())
+  workout_session_id      String
+  exercise_id             String
+  order_index             Int
+  prescribed_sets         Int?
+  prescribed_reps_min     Int?
+  prescribed_reps_max     Int?
+  prescribed_rest_seconds Int?
+  notes                   String?
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+
+  // Relations
+  workout_session WorkoutSession @relation(fields: [workout_session_id], references: [id], onDelete: Cascade)
+  exercise        Exercise       @relation(fields: [exercise_id], references: [id])
+  sets            WorkoutSet[]
+
+  @@index([workout_session_id])
+  @@index([exercise_id])
+}
+
+model WorkoutSet {
+  id                          String    @id @default(cuid())
+  workout_session_exercise_id String
+  set_number                  Int
+  weight                      Float
+  reps                        Int
+  rpe                         Float?
+  completed_at                DateTime  @default(now())
+  created_at                  DateTime  @default(now())
+  updated_at                  DateTime  @updatedAt
+
+  // Relations
+  workout_session_exercise WorkoutSessionExercise @relation(fields: [workout_session_exercise_id], references: [id], onDelete: Cascade)
+
+  @@index([workout_session_exercise_id])
+}
